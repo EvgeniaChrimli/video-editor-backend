@@ -48,6 +48,7 @@ export class MediaController {
     )
     file: Express.Multer.File,
   ) {
+    console.log('2. Controller called');
     return this.mediaService.create(projectId, file);
   }
 }
