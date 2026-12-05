@@ -1,24 +1,29 @@
-import { mkdir, writeFile, rm, rename } from 'node:fs/promises';
+import { mkdir, rm, rename } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { ProjectsService } from '../projects/projects.service.js';
 import type {} from 'multer';
 import { randomUUID } from 'node:crypto';
-import { Media } from './interfaces/media.interface.js';
 import { fileTypeFromFile } from 'file-type';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Media } from './entities/media.entity.js';
+import { Repository } from 'typeorm';
 
 const ALLOWED_MIME_TYPES = ['audio/mpeg', 'audio/wav', 'video/mp4'];
 
 @Injectable()
 export class MediaService {
-  constructor(private readonly projectService: ProjectsService) {}
-  private readonly media: Media[] = [];
+  constructor(
+    private readonly projectService: ProjectsService,
+
+    @InjectRepository(Media)
+    private readonly mediaRepository: Repository<Media>,
+  ) {}
 
   async create(projectId: string, file: Express.Multer.File): Promise<Media> {
-    console.log('3. Service called');
     let currentFilePath = file.path;
     try {
-      this.projectService.findOne(projectId);
+      await this.projectService.findOne(projectId);
       const mediaId = randomUUID();
       const storageKey = `projects/${projectId}/${mediaId}`;
 
@@ -32,19 +37,16 @@ export class MediaService {
       await rename(file.path, filePath);
       currentFilePath = filePath;
 
-      const createdAt = new Date();
-      const createdFile: Media = {
+      const createdFile = this.mediaRepository.create({
         id: mediaId,
         projectId,
         originalName: file.originalname,
         mimeType: type.mime,
         size: file.size,
         storageKey,
-        createdAt,
-      };
-      this.media.push(createdFile);
+      });
 
-      return createdFile;
+      return await this.mediaRepository.save(createdFile);
     } catch (error) {
       try {
         await rm(currentFilePath, { force: true });

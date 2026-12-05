@@ -8,10 +8,17 @@ import { getDatabaseConfig } from './database.config.js';
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        ...getDatabaseConfig((key) => configService.getOrThrow<string>(key)),
-        autoLoadEntities: true,
-      }),
+      useFactory: (configService: ConfigService) => {
+        console.log(
+          'Connected database config:',
+          configService.getOrThrow<string>('POSTGRES_DB'),
+        );
+
+        return {
+          ...getDatabaseConfig((key) => configService.getOrThrow<string>(key)),
+          autoLoadEntities: true,
+        };
+      },
     }),
   ],
 })

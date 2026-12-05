@@ -10,7 +10,10 @@ import { DatabaseModule } from './database/database.module.js';
   imports: [
     ProjectsModule,
     MediaModule,
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
+    }),
     DatabaseModule,
   ],
   controllers: [AppController],

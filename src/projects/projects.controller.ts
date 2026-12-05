@@ -7,11 +7,11 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ProjectsService } from './projects.service.js';
-import type { Project } from './interfaces/project.interface.js';
 import {
   type CreateProjectDto,
   createProjectSchema,
 } from './dto/create-project.dto.js';
+import { Project } from './entities/projects.entity.js';
 
 @Controller('projects')
 export class ProjectsController {
@@ -20,17 +20,17 @@ export class ProjectsController {
   @Post()
   create(
     @Body({ schema: createProjectSchema }) dto: CreateProjectDto,
-  ): Project {
+  ): Promise<Project> {
     return this.projectService.create(dto.name);
   }
 
   @Get()
-  findAll(): Project[] {
+  findAll(): Promise<Project[]> {
     return this.projectService.findAll();
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string): Project {
+  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<Project> {
     return this.projectService.findOne(id);
   }
 }

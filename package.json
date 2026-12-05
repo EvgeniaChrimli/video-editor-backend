@@ -24,7 +24,9 @@
     "migration:generate": "typeorm-ts-node-esm migration:generate -d src/database/data-source.ts",
     "migration:run": "typeorm-ts-node-esm migration:run -d src/database/data-source.ts",
     "migration:revert": "typeorm-ts-node-esm migration:revert -d src/database/data-source.ts",
-    "migration:show": "typeorm-ts-node-esm migration:show -d src/database/data-source.ts"
+    "migration:show": "typeorm-ts-node-esm migration:show -d src/database/data-source.ts",
+    "migration:run:test": "cross-env NODE_ENV=test npm run migration:run",
+    "migration:show:test": "cross-env NODE_ENV=test npm run migration:show"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -51,6 +53,7 @@
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
+    "cross-env": "^10.1.0",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",

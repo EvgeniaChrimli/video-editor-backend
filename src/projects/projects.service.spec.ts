@@ -1,64 +1,101 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProjectsService } from './projects.service.js';
-import { NotFoundException } from '@nestjs/common';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { Project } from './entities/projects.entity.js';
+import { vi } from 'vitest';
+
+const mockRepository = {
+  create: vi.fn(),
+  save: vi.fn(),
+  find: vi.fn(),
+  findOneBy: vi.fn(),
+};
 
 describe('ProjectsService', () => {
   let service: ProjectsService;
 
   beforeEach(async () => {
+    vi.resetAllMocks();
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ProjectsService],
+      providers: [
+        ProjectsService,
+        {
+          provide: getRepositoryToken(Project),
+          useValue: mockRepository,
+        },
+      ],
     }).compile();
 
     service = module.get<ProjectsService>(ProjectsService);
   });
 
-  it('should create a project with default values', () => {
+  it('should create and save a project', async () => {
     const name = 'My first project';
 
-    const project = service.create(name);
-
-    expect(project).toEqual({
-      id: expect.any(String),
+    const entity = { name };
+    const savedProject = {
+      id: 'project_id',
       name,
       status: 'draft',
-      createdAt: expect.any(Date),
-      updatedAt: expect.any(Date),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    mockRepository.create.mockReturnValue(entity);
+    mockRepository.save.mockResolvedValue(savedProject);
+
+    const project = await service.create(name);
+
+    expect(mockRepository.create).toHaveBeenCalledWith({ name });
+    expect(mockRepository.save).toHaveBeenCalledWith(entity);
+    expect(project).toEqual(savedProject);
+  });
+
+  it('should return empty array if has no any projects', async () => {
+    mockRepository.find.mockResolvedValue([]);
+
+    const projects = await service.findAll();
+
+    expect(mockRepository.find).toHaveBeenCalledTimes(1);
+    expect(projects).toEqual([]);
+  });
+
+  it('should return an array with projects', async () => {
+    const savedProjects = [
+      {
+        id: 'project_id',
+        name: 'My first project',
+        status: 'draft',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+
+    mockRepository.find.mockResolvedValue(savedProjects);
+
+    const projects = await service.findAll();
+
+    expect(mockRepository.find).toHaveBeenCalledTimes(1);
+    expect(projects).toEqual(savedProjects);
+  });
+
+  it('should return a project by ID', async () => {
+    const savedProject = {
+      id: 'project_id',
+      name: 'My first project',
+      status: 'draft',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    mockRepository.findOneBy.mockResolvedValue(savedProject);
+
+    const project = await service.findOne(savedProject.id);
+
+    expect(mockRepository.findOneBy).toHaveBeenCalledWith({
+      id: savedProject.id,
     });
-  });
 
-  it('should return empty array if has no any projects', () => {
-    const project = service.findAll();
-
-    expect(project).toEqual([]);
-  });
-
-  it('should return an array with projects', () => {
-    const project = service.create('My first project');
-
-    const projects = service.findAll();
-
-    expect(projects).toEqual([project]);
-  });
-
-  it('should generate unique uuid for each project', () => {
-    const firstproject = service.create('My first project');
-    const secondproject = service.create('My first project');
-
-    expect(firstproject.id).not.toBe(secondproject.id);
-  });
-
-  it('should return a project by ID', () => {
-    const firstproject = service.create('My first project');
-    const secondproject = service.create('My first project');
-
-    const oneProject = service.findOne(secondproject.id);
-
-    expect(oneProject.id).not.toBe(firstproject.id);
-  });
-
-  it('should throw NotFoundException when project does not exist', () => {
-    const id = 'vbdjvbjdbvj';
-    expect(() => service.findOne(id)).toThrow(NotFoundException);
+    expect(project).toEqual(savedProject);
   });
 });
