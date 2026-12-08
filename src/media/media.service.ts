@@ -1,6 +1,10 @@
 import { mkdir, rm, rename } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ProjectsService } from '../projects/projects.service.js';
 import type {} from 'multer';
 import { randomUUID } from 'node:crypto';
@@ -56,5 +60,27 @@ export class MediaService {
 
       throw error;
     }
+  }
+
+  async findAll(projectId: string): Promise<Media[]> {
+    await this.projectService.findOne(projectId);
+    return this.mediaRepository.find({
+      where: {
+        projectId: projectId,
+      },
+    });
+  }
+
+  async findOne(projectId: string, mediaId: string): Promise<Media> {
+    const file = await this.mediaRepository.findOneBy({
+      id: mediaId,
+      projectId,
+    });
+
+    if (!file) {
+      throw new NotFoundException('No match files');
+    }
+
+    return file;
   }
 }

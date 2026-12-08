@@ -27,14 +27,23 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: 5432
       POSTGRES_USER: video_editor
       POSTGRES_PASSWORD: test_password
       POSTGRES_DB: video_editor_test
-
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -57,11 +66,6 @@ jobs:
       - name: Unit tests
         run: npm run test
 
-      - name: Debug database environment
-        run: |
-          echo "POSTGRES_HOST=$POSTGRES_HOST"
-          echo "POSTGRES_PORT=$POSTGRES_PORT"
-          echo "POSTGRES_DB=$POSTGRES_DB"
       - name: Unit tests
         run: npm run test
 

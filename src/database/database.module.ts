@@ -14,12 +14,6 @@ import { getDatabaseConfig } from './database.config.js';
           configService.getOrThrow<string>('POSTGRES_DB'),
         );
 
-        console.log('Process env port:', process.env.POSTGRES_PORT);
-
-        console.log(
-          'ConfigService port:',
-          configService.getOrThrow<string>('POSTGRES_PORT'),
-        );
         return {
           ...getDatabaseConfig((key) => configService.getOrThrow<string>(key)),
           autoLoadEntities: true,

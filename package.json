@@ -29,13 +29,16 @@
     "migration:show:test": "cross-env NODE_ENV=test npm run migration:show"
   },
   "dependencies": {
+    "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
     "@nestjs/typeorm": "^12.0.3",
+    "bullmq": "^6.7.12",
     "dotenv": "^18.0.10",
     "file-type": "^22.3.0",
+    "ioredis": "^6.1.1",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

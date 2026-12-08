@@ -9,5 +9,6 @@ import { Media } from './entities/media.entity.js';
   imports: [ProjectsModule, TypeOrmModule.forFeature([Media])],
   providers: [MediaService],
   controllers: [MediaController],
+  exports: [MediaService],
 })
 export class MediaModule {}

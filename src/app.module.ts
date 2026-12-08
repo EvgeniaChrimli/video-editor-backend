@@ -5,6 +5,8 @@ import { ProjectsModule } from './projects/projects.module.js';
 import { MediaModule } from './media/media.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module.js';
+import { QueueModule } from './queues/queues.module.js';
+import { ProcessingModule } from './processing/processing.module.js';
 
 @Module({
   imports: [
@@ -15,6 +17,8 @@ import { DatabaseModule } from './database/database.module.js';
       envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
     }),
     DatabaseModule,
+    QueueModule,
+    ProcessingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

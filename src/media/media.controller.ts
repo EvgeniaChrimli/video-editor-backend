@@ -1,5 +1,5 @@
 import type {} from 'multer';
-import { ParseFilePipe, MaxFileSizeValidator } from '@nestjs/common';
+import { ParseFilePipe, MaxFileSizeValidator, Get } from '@nestjs/common';
 
 import {
   Controller,
@@ -12,6 +12,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { MediaService } from './media.service.js';
 import { mediaStorage } from './media.storage.js';
+import { Media } from './entities/media.entity.js';
 
 const MAX_FILESIZE = 20 * 1024 * 1024;
 
@@ -42,5 +43,12 @@ export class MediaController {
     file: Express.Multer.File,
   ) {
     return this.mediaService.create(projectId, file);
+  }
+
+  @Get()
+  findAll(
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+  ): Promise<Media[]> {
+    return this.mediaService.findAll(projectId);
   }
 }
