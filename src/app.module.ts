@@ -7,6 +7,7 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module.js';
 import { QueueModule } from './queues/queues.module.js';
 import { ProcessingModule } from './processing/processing.module.js';
+import { FfmpegModule } from './ffmpeg/ffmpeg.module.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { ProcessingModule } from './processing/processing.module.js';
     DatabaseModule,
     QueueModule,
     ProcessingModule,
+    FfmpegModule,
   ],
   controllers: [AppController],
   providers: [AppService],
