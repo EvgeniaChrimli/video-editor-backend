@@ -4,6 +4,7 @@ import { ProcessingController } from './processing.controller.js';
 import { ProcessingService } from './processing.service.js';
 import { ProcessingProcessor } from './processing.processor.js';
 import { MediaModule } from '../media/media.module.js';
+import { FfmpegModule } from '../ffmpeg/ffmpeg.module.js';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { MediaModule } from '../media/media.module.js';
       name: 'media-processing',
     }),
     MediaModule,
+    FfmpegModule,
   ],
   controllers: [ProcessingController],
   providers: [ProcessingService, ProcessingProcessor],

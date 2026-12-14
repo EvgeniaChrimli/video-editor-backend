@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
 import { ProcessingJobData } from './interfaces/processing-job-data.interface.js';
@@ -13,7 +17,10 @@ export class ProcessingService {
   ) {}
 
   async createJob(data: ProcessingJobData): Promise<Job<ProcessingJobData>> {
-    await this.mediaService.findOne(data.projectId, data.mediaId);
+    const media = await this.mediaService.findOne(data.projectId, data.mediaId);
+    if (!media.mimeType.startsWith('video/')) {
+      throw new BadRequestException('This operation requires a video file');
+    }
     return this.processingQueue.add('remove-silence', data);
   }
 
@@ -33,6 +40,7 @@ export class ProcessingService {
       status: jobState,
       progress: job.progress,
       result: job.returnvalue,
+      failedReason: job.failedReason ?? null,
     };
   }
 }

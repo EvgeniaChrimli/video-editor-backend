@@ -4,6 +4,8 @@ import { promisify } from 'node:util';
 import { VideoMetadata } from './interfaces/video-metadata.interface.js';
 import { FFprobeResult } from './interfaces/ffprobe-result.interface.js';
 
+// позже сделать runtime-валидацию ответа FFprobe
+
 const execFileAsync = promisify(execFile);
 
 @Injectable()
