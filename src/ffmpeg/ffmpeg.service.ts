@@ -69,7 +69,17 @@ export class FfmpegService {
     inputPath: string,
     outputPath: string,
     intervals: KeepInterval[],
+    onProgress?: (percent: number) => void,
   ): Promise<void> {
+    const expectedDuration = intervals.reduce(
+      (total, interval) => total + (interval.end - interval.start),
+      0,
+    );
+    if (!Number.isFinite(expectedDuration) || expectedDuration <= 0) {
+      return Promise.reject(new Error('Invalid expected duration'));
+    }
+    let lastProgress = -1;
+
     return new Promise((res, rej) => {
       const filter = buildTrimFilter(intervals);
       const args = [
@@ -85,11 +95,38 @@ export class FfmpegService {
         'libx264',
         '-c:a',
         'aac',
+        '-hide_banner',
+        '-nostats',
+        '-progress',
+        'pipe:1',
         outputPath,
       ];
 
       const child = spawn('ffmpeg', args, {
-        stdio: ['ignore', 'ignore', 'pipe'],
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+
+      const reader = createInterface({
+        input: child.stdout,
+        crlfDelay: Infinity,
+      });
+
+      reader.on('line', (line) => {
+        if (!line.startsWith('out_time_us=')) return;
+
+        const value = line.split('=')[1];
+        const outTimeUs = Number(value);
+
+        if (!Number.isFinite(outTimeUs)) return;
+
+        const processedSeconds = outTimeUs / 1_000_000;
+
+        const percent = (processedSeconds / expectedDuration) * 100;
+        const progress = Math.min(99, Math.max(0, Math.floor(percent)));
+        if (progress > lastProgress) {
+          lastProgress = progress;
+          onProgress?.(progress);
+        }
       });
 
       child.stderr.on('data', (chunk) => {
@@ -102,6 +139,7 @@ export class FfmpegService {
 
       child.on('close', (code) => {
         if (code === 0) {
+          onProgress?.(100);
           res();
         } else {
           rej(new Error(`FFmpeg exited with code ${code}`));

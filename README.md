@@ -1,132 +1,476 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Video Editor Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A backend application for automated video editing, built with NestJS and TypeScript.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+The application is designed to simplify video editing by automatically detecting and removing unnecessary segments, such as silent pauses and, in future versions, filler words.
 
-## Description
+## Project Overview
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+This project was created to explore backend development beyond traditional CRUD applications, with a focus on asynchronous processing, media manipulation, file management, background jobs, and system architecture.
 
-## Project setup
+The current implementation supports automatic silence removal while preserving audio and video synchronization and keeping the original media file unchanged.
 
-```bash
-$ npm install
+## Current Features
+
+- Project creation and management.
+- Media file upload using multipart/form-data.
+- File size and signature validation.
+- Local file storage.
+- PostgreSQL-based project and media metadata persistence.
+- Asynchronous video processing using BullMQ and Redis.
+- Video metadata extraction using FFprobe.
+- Automatic silence detection using FFmpeg.
+- Calculation of video segments to preserve.
+- Automatic audio and video trimming and concatenation.
+- Rendering progress calculation based on FFmpeg output.
+- Processing job status tracking through REST API.
+- Unit and end-to-end testing.
+- Automated CI pipeline using GitHub Actions.
+
+## Tech Stack
+
+| Technology     | Purpose                               |
+| -------------- | ------------------------------------- |
+| Node.js        | Runtime environment                   |
+| TypeScript     | Application development               |
+| NestJS         | Backend framework                     |
+| PostgreSQL     | Relational database                   |
+| TypeORM        | Database access and migrations        |
+| Redis          | Background job storage                |
+| BullMQ         | Job queue and asynchronous processing |
+| FFmpeg         | Media analysis and video processing   |
+| FFprobe        | Media metadata extraction             |
+| Multer         | File upload handling                  |
+| Zod            | Request validation                    |
+| Docker Compose | Local infrastructure                  |
+| Vitest         | Unit and end-to-end testing           |
+| GitHub Actions | Continuous integration                |
+
+## Architecture
+
+The application follows a modular architecture with separated responsibilities.
+
+```text
+src/
+├── database/
+├── projects/
+├── media/
+├── queues/
+├── processing/
+└── ffmpeg/
 ```
 
-## Compile and run the project
+### Core Modules
 
-```bash
-# development
-$ npm run start
+**Projects Module**
 
-# watch mode
-$ npm run start:dev
+Manages project creation, retrieval, and persistence.
 
-# production mode
-$ npm run start:prod
+**Media Module**
+
+Handles media uploads, file validation, local storage, and media metadata persistence.
+
+**Queues Module**
+
+Configures the Redis connection and BullMQ infrastructure.
+
+**Processing Module**
+
+Manages background processing jobs and coordinates the video processing pipeline.
+
+**FFmpeg Module**
+
+Provides independent services for media metadata extraction, silence detection, video trimming, and rendering progress calculation.
+
+## Video Processing Pipeline
+
+```mermaid
+flowchart TD
+    A[Client] --> B[Create project]
+    B --> C[Upload media]
+    C --> D[Validate file]
+    D --> E[Store original file]
+    E --> F[Save metadata in PostgreSQL]
+    F --> G[Request video processing]
+    G --> H[BullMQ / Redis]
+    H --> I[Processing Worker]
+    I --> J[Extract metadata with FFprobe]
+    J --> K[Detect silent segments]
+    K --> L[Calculate intervals to preserve]
+    L --> M[Build FFmpeg filter graph]
+    M --> N[Trim and concatenate audio and video]
+    N --> O[Save processed video]
+    O --> P[Complete background job]
 ```
 
-## Run tests
+### 1. Media Upload
 
-```bash
-# unit tests
-$ npm run test
+The client uploads a media file associated with an existing project.
 
-# e2e tests
-$ npm run test:e2e
+Multer writes the uploaded file directly to a temporary directory instead of buffering the entire file in memory.
 
-# test coverage
-$ npm run test:cov
+The application validates the file, moves it to permanent storage, and saves its metadata in PostgreSQL.
+
+### 2. Background Job Creation
+
+A video processing request creates a BullMQ job containing the project and media identifiers.
+
+The API returns an HTTP 202 response with a job ID without waiting for the processing operation to finish.
+
+This separates resource-intensive media processing from the HTTP request lifecycle.
+
+### 3. Metadata Extraction
+
+FFprobe analyzes the original video and extracts:
+
+- Duration.
+- Resolution.
+- Frame rate.
+- Video codec.
+- Audio codec.
+- Audio stream availability.
+
+### 4. Silence Detection
+
+FFmpeg analyzes the audio stream using the `silencedetect` filter.
+
+The current detection parameters are:
+
+- Silence threshold: -35 dB.
+- Minimum silence duration: 0.5 seconds.
+
+The application reads FFmpeg's output stream and extracts the start and end timestamps of silent segments.
+
+### 5. Interval Calculation
+
+A TypeScript algorithm calculates which parts of the original video should be preserved based on the detected silent segments and the total video duration.
+
+These intervals are used to generate a dynamic FFmpeg filter graph.
+
+### 6. Video Rendering
+
+FFmpeg trims both audio and video streams using the same time intervals.
+
+The processing pipeline uses:
+
+- `trim` and `atrim` for segment extraction.
+- `setpts` and `asetpts` for timestamp adjustment.
+- `concat` for segment concatenation.
+- H.264 and AAC for output encoding.
+
+The processed video is saved as a separate MP4 file, leaving the original file unchanged.
+
+## Rendering Progress
+
+The application calculates rendering progress using FFmpeg's machine-readable output.
+
+```text
+-progress pipe:1
 ```
 
-## Deployment
+The output is processed through Node.js streams and the `readline` module.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Progress is calculated using the current output timestamp and the expected duration of the processed video.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```text
+Progress = Output timestamp / Expected duration × 100
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+The calculation handles invalid values, duplicate updates, and minor duration differences caused by encoding.
 
-## Observability
+Rendering progress reaches 100% only after the FFmpeg process exits successfully.
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+Integration with BullMQ job progress and overall multi-stage processing progress is currently in development.
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+## Engineering Decisions
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+### Asynchronous Processing
 
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+Video rendering is a resource-intensive operation that should not block an HTTP request.
+
+BullMQ and Redis provide a background processing mechanism that separates API requests from long-running tasks.
+
+### Memory-Efficient File Uploads
+
+Uploaded media files are written directly to disk rather than being stored entirely in application memory.
+
+This approach reduces memory consumption during file uploads.
+
+### Direct Integration with FFmpeg
+
+Instead of relying on an FFmpeg wrapper library, the application interacts directly with external processes through the Node.js `child_process` module.
+
+- `execFile` is used for FFprobe metadata extraction.
+- `spawn` is used for FFmpeg operations and incremental output processing.
+- `readline` is used to process complete lines from output streams.
+
+### Separation of Responsibilities
+
+Media processing services are independent of BullMQ.
+
+The processing worker coordinates the pipeline, while dedicated services handle media analysis and rendering.
+
+This separation allows new processing operations to be introduced without tightly coupling them to the job queue.
+
+### Original File Preservation
+
+Every processing operation generates a separate output file.
+
+The original media file remains available for future processing operations.
+
+## REST API
+
+### Projects
+
+| Method | Endpoint        | Description           |
+| ------ | --------------- | --------------------- |
+| POST   | `/projects`     | Create a project      |
+| GET    | `/projects`     | Retrieve all projects |
+| GET    | `/projects/:id` | Retrieve a project    |
+
+### Media
+
+| Method | Endpoint                     | Description            |
+| ------ | ---------------------------- | ---------------------- |
+| POST   | `/projects/:projectId/media` | Upload a media file    |
+| GET    | `/projects/:projectId/media` | Retrieve project media |
+
+### Processing
+
+| Method | Endpoint                                                | Description                           |
+| ------ | ------------------------------------------------------- | ------------------------------------- |
+| POST   | `/projects/:projectId/media/:mediaId/processing`        | Start video processing                |
+| GET    | `/projects/:projectId/media/:mediaId/processing/:jobId` | Retrieve processing status and result |
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- Docker and Docker Compose
+- FFmpeg and FFprobe available in the system PATH
+
+### Installation
+
+Clone the repository:
 
 ```bash
-$ npx @nestjs/observe link
+git clone https://github.com/EvgeniaChrimli/video-editor-backend.git
+cd video-editor-backend
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
+Install dependencies:
 
 ```bash
-$ npm install @nestjs/observe
+npm ci
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+### Environment Variables
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+Create a `.env` file in the project root.
 
-## Resources
+Example development configuration:
 
-Check out a few resources that may come in handy when working with NestJS:
+```env
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=5433
+POSTGRES_USER=video_editor
+POSTGRES_PASSWORD=dev_password
+POSTGRES_DB=video_editor
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6380
+```
 
-## Support
+These credentials are intended for local development only.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### Start Infrastructure
 
-## Stay in touch
+```bash
+docker compose up -d
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### Run Database Migrations
 
-## License
+```bash
+npm run migration:run
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+### Start the Application
+
+```bash
+npm run start:dev
+```
+
+The application is available at:
+
+```text
+http://localhost:3000
+```
+
+## Usage Example
+
+### Create a Project
+
+```http
+POST /projects
+Content-Type: application/json
+```
+
+```json
+{
+  "name": "My video project"
+}
+```
+
+### Upload a Video
+
+```http
+POST /projects/:projectId/media
+Content-Type: multipart/form-data
+```
+
+Provide the video using the `file` form field.
+
+### Start Processing
+
+```http
+POST /projects/:projectId/media/:mediaId/processing
+```
+
+Example response:
+
+```json
+{
+  "jobId": "7"
+}
+```
+
+### Retrieve the Processing Result
+
+```http
+GET /projects/:projectId/media/:mediaId/processing/7
+```
+
+Example completed job response:
+
+```json
+{
+  "jobId": "7",
+  "status": "completed",
+  "progress": 0,
+  "result": {
+    "intervals": [
+      {
+        "start": 0,
+        "end": 1.66775
+      }
+    ],
+    "metadata": {
+      "duration": 48.716667,
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "hasAudio": true
+    },
+    "keepIntervals": [
+      {
+        "start": 1.66775,
+        "end": 48.716667
+      }
+    ],
+    "outputStorageKey": "projects/<projectId>/processed/7.mp4"
+  },
+  "failedReason": null
+}
+```
+
+This is an illustrative response. The `progress` field remains unchanged until rendering progress is connected to BullMQ.
+
+## Testing
+
+The project uses Vitest for unit and end-to-end testing.
+
+Run unit tests:
+
+```bash
+npm run test
+```
+
+Run end-to-end tests:
+
+```bash
+npm run test:e2e
+```
+
+End-to-end tests require a separate PostgreSQL test database, a corresponding `.env.test` configuration, and applied test database migrations.
+
+```bash
+npm run migration:run:test
+```
+
+## Continuous Integration
+
+GitHub Actions runs automated checks, including:
+
+- Dependency installation.
+- Type checking.
+- Linting.
+- Unit tests.
+- Database migrations.
+- End-to-end tests.
+- Application build.
+
+PostgreSQL and Redis service containers provide the required infrastructure during CI execution.
+
+## Roadmap
+
+### Completed
+
+- [x] NestJS application architecture
+- [x] REST API
+- [x] PostgreSQL integration
+- [x] Database migrations
+- [x] Media upload and validation
+- [x] Local file storage
+- [x] Redis and BullMQ integration
+- [x] FFprobe metadata extraction
+- [x] Automatic silence detection
+- [x] Video trimming and concatenation
+- [x] Rendering progress calculation
+- [x] Unit and E2E testing infrastructure
+- [x] Continuous integration
+
+### Planned
+
+- [ ] Overall multi-stage processing progress
+- [ ] BullMQ progress integration
+- [ ] Improved error handling and file cleanup
+- [ ] Safe job retries
+- [ ] Processed media metadata persistence
+- [ ] Media download and streaming endpoints
+- [ ] Configurable silence detection parameters
+- [ ] S3-compatible object storage
+- [ ] Speech recognition with word-level timestamps
+- [ ] Automatic filler word removal
+- [ ] Extensible video processing pipeline
+- [ ] Real-time processing updates via Server-Sent Events
+- [ ] React and TypeScript frontend
+- [ ] Production deployment and CD pipeline
+
+## Project Status
+
+This project is under active development.
+
+The core automatic silence removal pipeline is functional. The current development focus is improving processing progress tracking, reliability, and extensibility before introducing additional video editing operations.
+
+## Author
+
+**Evgeniia Khrimli**
+
+Frontend developer expanding into backend development, asynchronous systems, and full-stack application architecture.
+
+GitHub: https://github.com/EvgeniaChrimli
