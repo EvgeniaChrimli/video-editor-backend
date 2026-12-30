@@ -14,7 +14,7 @@ export interface ProcessingJobStatusResponse {
   failedReason: string | null;
 }
 
-export type ProcessingJobProgress = Omit<ProcessingProgress, 'stage'> & {
-  stage: ProcessingStage | null;
+export interface ProcessingJobProgress {
+  percent: number;
   stages: ProcessingStageInfo[];
-};
+}

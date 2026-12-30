@@ -1,5 +1,3 @@
-import { JobState } from 'bullmq';
-
 export type ProcessingStage =
   | 'analyzing'
   | 'detecting_silence'

@@ -3,6 +3,8 @@ import { DataSource } from 'typeorm';
 import { Project } from '../projects/entities/projects.entity.js';
 import { getDatabaseConfig } from './database.config.js';
 import { Media } from '../media/entities/media.entity.js';
+import { ProcessingJob } from '../processing/entities/processing-job.entity.js';
+import { ProcessingJobHistory } from '../processing/entities/processing-job-history.entity.js';
 
 config({
   path: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
@@ -25,6 +27,6 @@ export default new DataSource({
 
     return value;
   }),
-  entities: [Project, Media],
+  entities: [Project, Media, ProcessingJob, ProcessingJobHistory],
   migrations: ['src/database/migrations/*.ts'],
 });

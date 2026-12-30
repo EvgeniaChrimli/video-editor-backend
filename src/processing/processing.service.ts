@@ -57,8 +57,6 @@ export class ProcessingService {
       status: jobState,
       progress: {
         percent: progress?.percent ?? 0,
-        stage: progress?.stage ?? null,
-        stagePercent: progress?.stagePercent ?? null,
         stages,
       },
       result: job.returnvalue ?? null,
